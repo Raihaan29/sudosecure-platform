@@ -1,0 +1,39 @@
+# Local backend configuration, storage, and binaries
+/.env
+/.env.*
+!/.env.example
+backend/config.yaml
+backend/.env
+backend/.env.*
+!backend/.env.example
+backend/data/
+backend/server
+backend/server.exe
+
+# Frontend dependencies, output, and local environment
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Local certificates and private keys
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.jks
+*.keystore
+
+# Test/build output
+**/coverage/
+backend/bin/
+
+# Editor and operating-system files
+.DS_Store
+*.swp
+*.swo
+.idea/
+.vscode/
+*.log

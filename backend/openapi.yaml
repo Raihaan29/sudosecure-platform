@@ -1,0 +1,428 @@
+openapi: 3.1.0
+info:
+  title: Secure File Sharing Platform API
+  description: >
+    Zero‑knowledge end‑to‑end encrypted file sharing platform.
+    All cryptography happens client‑side.
+    Backend stores encrypted blobs and metadata only.
+    Blockchain anchoring is performed client‑side.
+  version: 7.0.0
+
+servers:
+  - url: https://server-api.v4.ax
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+
+    # ------------------------
+    # AUTH
+    # ------------------------
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+
+    TokenResponse:
+      type: object
+      properties:
+        access_token:
+          type: string
+
+    AuthMeResponse:
+      type: object
+      properties:
+        username:
+          type: string
+        is_root:
+          type: boolean
+
+    # ------------------------
+    # USERS
+    # ------------------------
+
+    User:
+      type: object
+      properties:
+        username:
+          type: string
+        public_key_fingerprint:
+          type: string
+
+    # ------------------------
+    # GROUPS
+    # ------------------------
+
+    Group:
+      type: object
+      properties:
+        name:
+          type: string
+
+    GroupMember:
+      type: object
+      properties:
+        username:
+          type: string
+
+    # ------------------------
+    # BLOCKCHAIN
+    # ------------------------
+
+    BlockchainInfo:
+      type: object
+      properties:
+        network:
+          type: string
+        tx_hash:
+          type: string
+        anchor_hash:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+
+    # ------------------------
+    # FILE METADATA
+    # ------------------------
+
+    FileUploadMetadata:
+      type: object
+      required:
+        - filename
+        - recipients
+        - hash_algorithm
+        - plaintext_hash
+        - blockchain_network
+        - blockchain_tx_hash
+        - anchor_hash
+        - anchor_timestamp
+      properties:
+        filename:
+          type: string
+        recipients:
+          type: array
+          items:
+            type: string
+        hash_algorithm:
+          type: string
+          enum: [SHA256]
+        plaintext_hash:
+          type: string
+        blockchain_network:
+          type: string
+        blockchain_tx_hash:
+          type: string
+        anchor_hash:
+          type: string
+        anchor_timestamp:
+          type: string
+          format: date-time
+
+    FileListItem:
+      type: object
+      properties:
+        file_id:
+          type: string
+        uploader:
+          type: string
+        filename:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    FileMetadata:
+      type: object
+      properties:
+        file_id:
+          type: string
+        uploader:
+          type: string
+        filename:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        recipients:
+          type: array
+          items:
+            type: string
+        blockchain:
+          $ref: "#/components/schemas/BlockchainInfo"
+
+    AuditEvent:
+      type: object
+      properties:
+        username:
+          type: string
+        action:
+          type: string
+          enum: [UPLOAD, DOWNLOAD, SHARE, REVOKE, DELETE]
+        timestamp:
+          type: string
+          format: date-time
+        ip:
+          type: string
+
+paths:
+
+  # ------------------------
+  # AUTH
+  # ------------------------
+
+  /api/auth/login:
+    post:
+      summary: Username/password login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: JWT issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+
+  /api/auth/me:
+    get:
+      summary: Get current user
+      responses:
+        "200":
+          description: Authenticated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthMeResponse"
+
+  # ------------------------
+  # PASSKEYS
+  # ------------------------
+
+  /api/auth/passkeys/register/options:
+    post:
+      summary: Begin passkey registration
+
+  /api/auth/passkeys/register/verify:
+    post:
+      summary: Complete passkey registration
+
+  /api/auth/passkeys/login/options:
+    post:
+      summary: Begin passkey login
+
+  /api/auth/passkeys/login/verify:
+    post:
+      summary: Complete passkey login
+      responses:
+        "200":
+          description: JWT issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+
+  # ------------------------
+  # USERS
+  # ------------------------
+
+  /api/users:
+    get:
+      summary: List users
+      responses:
+        "200":
+          description: User list
+
+  # ------------------------
+  # GROUPS
+  # ------------------------
+
+  /api/groups:
+    get:
+      summary: List groups
+    post:
+      summary: Create group (root only)
+
+  /api/groups/{group_name}:
+    delete:
+      summary: Delete group (root only)
+      parameters:
+        - name: group_name
+          in: path
+          required: true
+          schema:
+            type: string
+
+  /api/groups/{group_name}/members:
+    get:
+      summary: List group members
+    post:
+      summary: Add member (root only)
+
+  /api/groups/{group_name}/members/{username}:
+    delete:
+      summary: Remove member (root only)
+      parameters:
+        - name: group_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+
+  # ------------------------
+  # KEYS
+  # ------------------------
+
+  /api/keys/{username}:
+    get:
+      summary: Get public key
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+
+  /api/keys/bulk:
+    post:
+      summary: Get multiple public keys
+
+  # ------------------------
+  # FILES (USER)
+  # ------------------------
+
+  /api/files:
+    get:
+      summary: List accessible files
+
+  /api/files/upload:
+    post:
+      summary: Upload encrypted file with blockchain anchor
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [metadata, encrypted_file]
+              properties:
+                metadata:
+                  type: string
+                  description: JSON string matching FileUploadMetadata
+                encrypted_file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: File uploaded
+
+  /api/files/{file_id}/download:
+    get:
+      summary: Download encrypted file
+      parameters:
+        - name: file_id
+          in: path
+          required: true
+          schema:
+            type: string
+
+  /api/files/{file_id}/metadata:
+    get:
+      summary: Get file metadata including blockchain anchor
+      parameters:
+        - name: file_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: File metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileMetadata"
+
+  /api/files/{file_id}/delete:
+    delete:
+      summary: Delete file (owner only)
+      responses:
+        "204":
+          description: File deleted
+
+  /api/files/{file_id}/share:
+    post:
+      summary: Share file
+
+  /api/files/{file_id}/revoke:
+    post:
+      summary: Revoke access
+
+  /api/files/{file_id}/audit:
+    get:
+      summary: File audit log
+
+  # ------------------------
+  # ROOT ENDPOINTS
+  # ------------------------
+
+  /api/root/files:
+    get:
+      summary: List all files (root only)
+      responses:
+        "200":
+          description: Global file list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  files:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/FileListItem"
+
+  /api/root/files/{file_id}/audit:
+    get:
+      summary: Get audit log for any file (root only)
+      parameters:
+        - name: file_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Audit events
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AuditEvent"

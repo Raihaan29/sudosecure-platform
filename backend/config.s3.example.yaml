@@ -1,0 +1,127 @@
+# SudoSecure Backend Configuration - S3 with Multi-Bucket Redundancy & S3-Compatible Services
+# Supports AWS S3, Cloudflare R2, MinIO, and other S3-compatible services
+
+server:
+  addr: ":8080"
+  read_timeout: 30
+  write_timeout: 30
+  idle_timeout: 120
+
+database:
+  dsn: ""
+  max_open_conns: 25
+  max_idle_conns: 5
+  conn_max_lifetime: 300
+
+auth:
+  jwt_secret: ""
+  token_expiry_hours: 24
+
+# Storage configuration with S3 buckets for redundancy and disaster recovery
+storage:
+  type: "s3"  # Set to "filesystem" for local storage, "s3" for S3 buckets
+  max_file_size_mb: 50
+  
+  # S3 configuration with multiple buckets for redundancy
+  s3:
+    enabled: true
+  
+  # Multiple S3 buckets - configure credentials via config file OR environment variables
+  # Priority: Higher value = preferred for reads. All buckets receive writes (redundancy).
+  # For disaster recovery, if primary bucket fails, the system will automatically use the next priority bucket.
+  # Supports AWS S3 (leave endpoint empty) and S3-compatible services (set endpoint URL)
+  #
+  # CREDENTIAL SETUP (choose one approach):
+  # 1. Config File (recommended for multi-account setups):
+  #    - Add access_key and secret_key to each bucket config
+  #    - See examples below with credential fields
+  #
+  # 2. Environment Variables (simple single-account setup):
+  #    - export AWS_ACCESS_KEY_ID="REPLACE_WITH_AWS_ACCESS_KEY"
+  #    - export AWS_SECRET_ACCESS_KEY="REPLACE_WITH_AWS_SECRET_ACCESS_KEY"
+  #    - Leave access_key and secret_key empty in config
+  #
+  # Precedence: If access_key/secret_key in config, they take priority over env vars
+  buckets:
+    # Example 1: AWS S3 bucket with credentials in config file
+    # Get credentials from AWS IAM console
+    - name: "sudosecure-primary"
+      region: "us-east-1"
+      priority: 100
+      # endpoint: ""  # Empty for AWS S3
+      # Option A: Credentials in config file
+      access_key: ""      # Optional: set to your AWS access key
+      secret_key: ""      # Optional: set to your AWS secret key
+      # Option B: Use environment variables (leave above empty)
+      # export AWS_ACCESS_KEY_ID="REPLACE_WITH_AWS_ACCESS_KEY"
+      # export AWS_SECRET_ACCESS_KEY="REPLACE_WITH_AWS_SECRET_ACCESS_KEY"
+
+    # Example 2: Cloudflare R2 bucket with credentials in config
+    # Get your R2 bucket URL from Cloudflare dashboard
+    # Format: https://[account-id].r2.cloudflarestorage.com
+    # Create an API token with S3 permissions in Cloudflare dashboard
+    - name: "sudosecure-backup-r2"
+      region: "auto"  # Region is ignored for R2
+      priority: 90
+      endpoint: "https://abc123.r2.cloudflarestorage.com"
+      # Cloudflare R2 credentials (from API token)
+      access_key: ""      # Your R2 access key (leave empty to use AWS_ACCESS_KEY_ID)
+      secret_key: ""      # Your R2 secret key (leave empty to use AWS_SECRET_ACCESS_KEY)
+
+    # Example 3: MinIO server with different credentials
+    # For self-hosted MinIO, can use different credentials per bucket
+    - name: "sudosecure-backup-minio"
+      region: "us-east-1"  # Dummy region (ignored with custom endpoint)
+      priority: 80
+      endpoint: "https://minio.example.com:9000"
+      # Use unique MinIO credentials supplied through configuration or environment.
+      access_key: ""      # MinIO access key (leave empty to use AWS_ACCESS_KEY_ID)
+      secret_key: ""      # MinIO secret key (leave empty to use AWS_SECRET_ACCESS_KEY)
+
+audit:
+  enabled: true
+  log_level: "INFO"  # DEBUG, INFO, WARN, ERROR
+
+cors:
+  allowed_origins:
+    - "http://localhost:3000"
+    - "http://localhost:5173"
+  allowed_methods:
+    - "GET"
+    - "POST"
+    - "OPTIONS"
+    - "DELETE"
+  allowed_headers:
+    - "Content-Type"
+    - "Authorization"
+  allow_credentials: true
+
+# ============================================================================
+# S3-COMPATIBLE SERVICES SETUP
+# ============================================================================
+#
+# CLOUDFLARE R2
+# ============================================================================
+# 1. Create R2 bucket in Cloudflare dashboard
+# 2. Get your bucket endpoint (format: https://[account-id].r2.cloudflarestorage.com)
+# 3. Create R2 API token with S3 permissions
+# 4. Set environment variables:
+#    export AWS_ACCESS_KEY_ID="your-r2-access-key"
+#    export AWS_SECRET_ACCESS_KEY="your-r2-secret-key"
+# 5. Use endpoint in config: https://[account-id].r2.cloudflarestorage.com
+#
+# MINIO (SELF-HOSTED)
+# ============================================================================
+# 1. Start MinIO server: minio server /mnt/data
+# 2. Set unique MINIO_ROOT_USER and MINIO_ROOT_PASSWORD values before starting.
+# 3. Set environment variables:
+#    export AWS_ACCESS_KEY_ID="${MINIO_ROOT_USER}"
+#    export AWS_SECRET_ACCESS_KEY="${MINIO_ROOT_PASSWORD}"
+# 4. Use endpoint: https://minio.example.com:9000
+#
+# OTHER S3-COMPATIBLE (LINODE S3, DIGITALOCEAN SPACES, etc.)
+# ============================================================================
+# Check provider documentation for endpoint URL and credentials
+# Generally follows format: https://api.[region].provider.com or similar
+#
+# ============================================================================

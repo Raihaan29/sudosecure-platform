@@ -1,0 +1,81 @@
+# SudoSecure Backend Configuration
+# Copy this to config.yaml and modify as needed
+
+# Server configuration
+server:
+  # HTTP server address
+  addr: ":8080"
+  # Read timeout in seconds
+  read_timeout: 30
+  # Write timeout in seconds
+  write_timeout: 30
+  # Idle timeout in seconds
+  idle_timeout: 120
+
+# Database configuration
+database:
+  # MySQL driver DSN (Data Source Name)
+  # Format: username:password@tcp(host:port)/database
+  dsn: ""
+  # Maximum number of open connections
+  max_open_conns: 25
+  # Maximum number of idle connections
+  max_idle_conns: 5
+  # Connection max lifetime in seconds
+  conn_max_lifetime: 300
+
+# Authentication configuration
+auth:
+  # JWT secret key (MUST change in production!)
+  # Generate with: openssl rand -hex 32
+  jwt_secret: ""
+  # Token expiration in hours
+  token_expiry_hours: 24
+# File storage configuration
+storage:
+  # Storage type: "filesystem" (local) or "s3" (AWS S3 with redundancy)
+  type: "filesystem"
+  
+  # Directory for storing encrypted files (filesystem only)
+  directory: "./data/files"
+  
+  # Maximum file size in MB
+  max_file_size_mb: 50
+  
+  # File permissions (Unix octal, filesystem only)
+  file_permissions: 0o600
+  
+  # Directory permissions (Unix octal, filesystem only)
+  dir_permissions: 0o700
+  
+  # S3 configuration (uncomment to use S3 instead of filesystem)
+  # See config.s3.example.yaml for detailed S3 setup
+  # s3:
+  #   enabled: true
+  # buckets: []
+
+# Audit logging configuration
+audit:
+  # Enable audit logging
+  enabled: true
+  # Log level: DEBUG, INFO, WARN, ERROR
+  log_level: "INFO"
+
+# CORS configuration (for frontend integration)
+cors:
+  # Allowed origins
+  allowed_origins:
+    - "http://localhost:3000"
+    - "http://localhost:5173"
+    - "https://example.com"
+  # Allowed methods
+  allowed_methods:
+    - "GET"
+    - "POST"
+    - "OPTIONS"
+  # Allowed headers
+  allowed_headers:
+    - "Content-Type"
+    - "Authorization"
+  # Allow credentials
+  allow_credentials: true
