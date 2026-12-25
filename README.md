@@ -70,7 +70,7 @@ See [`frontend/docs/testing.md`](./frontend/docs/testing.md) for the manual file
 
 ## Run the Go backend
 
-Requirements: Go 1.21+ and MySQL 8.0, or Docker with the Compose plugin.
+Requirements: Go 1.27.5+ and MySQL 8.0, or Docker with the Compose plugin.
 
 Create a local configuration file (it is ignored by Git) and edit it to use local credentials and a unique JWT secret:
 

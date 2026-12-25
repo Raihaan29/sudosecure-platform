@@ -4,7 +4,7 @@ A secure file-sharing platform backend built in Go with JWT authentication, MySQ
 
 ## Architecture
 
-- **Language:** Go 1.21
+- **Language:** Go 1.27.5
 - **Database:** MySQL 8.0
 - **Storage:** Local filesystem (streaming)
 - **Authentication:** JWT tokens

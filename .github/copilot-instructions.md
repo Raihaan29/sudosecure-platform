@@ -14,7 +14,7 @@ Any cryptographic logic in the backend is a critical error.
 
 ## IMPLEMENTATION - Go Backend
 
-**Tech Stack:** Go 1.21 | MySQL 8.0 | Local filesystem storage | JWT auth
+**Tech Stack:** Go 1.27.5 | MySQL 8.0 | Local filesystem storage | JWT auth
 
 **Key Directory:** `/backend/` with structure:
 - `cmd/server/main.go` - HTTP server & router setup

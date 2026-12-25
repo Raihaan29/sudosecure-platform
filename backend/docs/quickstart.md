@@ -63,7 +63,7 @@ backend/
 
 ### 1. Prerequisites
 - Docker and Docker Compose installed
-- Or: Go 1.21 and MySQL 8.0
+- Or: Go 1.27.5 and MySQL 8.0
 
 ### 2. Start the Backend
 
