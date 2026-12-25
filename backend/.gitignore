@@ -4,6 +4,6 @@
 .idea/
 .vscode/
 data/
-server
+/server
 config.yaml
 
